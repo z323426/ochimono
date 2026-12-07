@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>落ち物パズル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dde6f2; --panel:#ffffff; --ink:#0a1526; --sub:#2e4059;
+    --line:#9fb2ca; --accent:#144fc0; --accent-ink:#ffffff;
+    --ok:#0a6b4a; --ok-bg:#d9f2e6; --err:#a31d12; --err-bg:#fde8e5;
+    --warn-bg:#ffedb8; --warn:#6e4d00;
+    --field:#eaf0f9; --shadow:0 10px 30px rgba(10,21,38,.16);
+    --pad:#ffffff; --pad-line:#7e96b8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#060c18; --panel:#182a4a; --ink:#ffffff; --sub:#c9d8f0;
+      --line:#55709e; --accent:#2b6bf0; --accent-ink:#ffffff;
+      --ok:#5df0ae; --ok-bg:#0e3d2a; --err:#ffb3ab; --err-bg:#4a201b;
+      --warn-bg:#4a3a10; --warn:#ffe08a;
+      --field:#0c1830; --shadow:0 10px 30px rgba(0,0,0,.5);
+      --pad:#243a63; --pad-line:#7b97c2;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans JP",system-ui,sans-serif;
+    font-size:17px;line-height:1.6; -webkit-text-size-adjust:100%;
+  }
+  main{max-width:800px;margin:0 auto;padding:20px 16px 44px}
+
+  .blocks{display:flex;gap:5px;align-items:flex-end;height:44px;margin:2px 2px 10px}
+  .blocks i{display:block;width:24px;height:24px;border-radius:6px;flex:none}
+  .blocks .b1{background:#f2b705;transform:translateY(-18px)}
+  .blocks .b2{background:#2fbf71;transform:translateY(-5px)}
+  .blocks .b3{background:#e5484d;transform:translateY(-24px)}
+  .blocks .b4{background:#3e8bff;transform:translateY(-11px)}
+  .blocks .b5{background:#f2b705;transform:translateY(-1px)}
+  .blocks .b6{background:#8b5cf6;transform:translateY(-16px)}
+  .blocks .b7{background:#2fbf71;transform:translateY(-8px)}
+  @media (prefers-reduced-motion:no-preference){
+    .blocks i{animation:drop 2.6s ease-in-out infinite alternate}
+    .blocks .b2{animation-delay:.25s}.blocks .b3{animation-delay:.5s}
+    .blocks .b4{animation-delay:.15s}.blocks .b5{animation-delay:.65s}
+    .blocks .b6{animation-delay:.4s}.blocks .b7{animation-delay:.8s}
+    @keyframes drop{from{margin-bottom:0}to{margin-bottom:8px}}
+  }
+
+  h1{
+    font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif;
+    font-size:36px;line-height:1.25;margin:0 0 4px;font-weight:900;letter-spacing:.01em;
+  }
+  .lead{margin:0 0 18px;color:var(--sub);font-size:17px;font-weight:500}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:20px;box-shadow:var(--shadow);margin-bottom:18px;border-width:2px;
+  }
+  .card h2{font-size:23px;margin:0 0 12px;font-weight:900}
+  .muted{color:var(--sub);font-size:15.5px;margin:0}
+
+  details{border:1px solid var(--line);border-radius:12px;padding:4px 14px;background:var(--field)}
+  summary{
+    min-height:44px;display:flex;align-items:center;cursor:pointer;
+    font-weight:700;font-size:17px;padding:6px 0;
+  }
+  details ul,details ol{margin:4px 0 12px;padding-left:22px;font-size:16px}
+  details li{margin-bottom:5px}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;
+    background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  }
+
+  button{
+    font-family:inherit;cursor:pointer;border-radius:14px;
+    min-height:56px;padding:12px 18px;font-size:17.5px;font-weight:700;
+    border:1.5px solid transparent;color:var(--ink);background:transparent;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,select:focus-visible,summary:focus-visible{
+    outline:3px solid var(--accent);outline-offset:2px;
+  }
+  .btn-google{
+    background:#ffffff;color:#1f1f1f;border-color:#c9d2e0;width:100%;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    min-height:66px;font-size:20px;border-width:2px;
+  }
+  .btn-sub{
+    color:var(--accent);border-color:var(--line);width:100%;
+    margin-top:10px;min-height:54px;font-size:16.5px;
+  }
+  .btn-small{
+    color:var(--accent);border-color:var(--line);
+    min-height:44px;padding:8px 16px;font-size:14.5px;flex:none;
+  }
+
+  .status{
+    border-radius:12px;padding:13px 16px;font-size:16.5px;margin:0 0 14px;
+    background:var(--warn-bg);color:var(--warn);font-weight:700;
+  }
+  .status.ok{background:var(--ok-bg);color:var(--ok)}
+  .status.err{background:var(--err-bg);color:var(--err)}
+  .status[hidden]{display:none}
+
+  .user{display:flex;align-items:center;gap:12px}
+  .user img{
+    width:48px;height:48px;border-radius:50%;flex:none;
+    border:2px solid var(--line);object-fit:cover;background:var(--field);
+  }
+  .user .who{flex:1;min-width:0}
+  .user .name{font-weight:900;font-size:17px;line-height:1.35;word-break:break-all}
+  .user .mail{color:var(--sub);font-size:13.5px;word-break:break-all}
+  [hidden]{display:none !important}
+
+  /* ---- game screen top bar ---- */
+  .topbar{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    margin:2px 2px 14px;
+  }
+  .topbar h1{font-size:31px;margin:0}
+  .topbar .user{margin-left:auto;min-width:0}
+  .topbar .user img{width:40px;height:40px}
+  .topbar .user .name{font-size:17px}
+  .topbar .user .mail{font-size:13.5px}
+  @media (max-width:560px){
+    .topbar h1{font-size:27px}
+    .topbar .user .mail{display:none}
+  }
+
+  /* ---- game ---- */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:14px;
+  }
+  .level-pick{
+    display:flex;align-items:center;gap:8px;font-weight:700;font-size:17.5px;
+    background:var(--field);border:1.5px solid var(--line);border-radius:14px;
+    padding:4px 6px 4px 14px;min-height:66px;border-width:2px;
+  }
+  .level-pick select{
+    font-family:inherit;font-size:20px;font-weight:900;color:var(--ink);
+    background:var(--panel);border:1.5px solid var(--line);border-radius:10px;
+    min-height:52px;padding:6px 10px;
+  }
+  .btn-primary{
+    flex:1;min-width:160px;background:var(--accent);color:var(--accent-ink);
+    min-height:66px;font-size:21px;border-color:var(--accent);
+  }
+  .btn-reset{
+    color:var(--accent);border-color:var(--line);min-height:66px;font-size:17px;
+  }
+
+  .play{display:flex;gap:18px;justify-content:center;align-items:flex-start}
+  .board-wrap{
+    position:relative;flex:none;
+    width:min(370px,56vw);aspect-ratio:1/2;
+    border-radius:14px;overflow:hidden;
+    border:3px solid var(--pad-line);background:#081120;
+  }
+  .board-wrap canvas{display:block;width:100%;height:100%}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:6px;text-align:center;
+    background:rgba(4,10,24,.85);color:#fff;padding:16px;pointer-events:none;
+  }
+  .overlay .big{
+    font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif;
+    font-size:29px;font-weight:900;line-height:1.3;
+  }
+  .overlay .small{font-size:16.5px;color:#e6eefc;font-weight:700}
+
+  .side{width:168px;flex:none;display:flex;flex-direction:column;gap:12px}
+  .stat{
+    background:var(--field);border:2px solid var(--line);border-radius:12px;
+    padding:9px 14px 11px;
+  }
+  .stat .label{font-size:14.5px;font-weight:900;color:var(--sub);letter-spacing:.04em}
+  .stat .value{
+    font-size:30px;font-weight:900;line-height:1.25;
+    font-variant-numeric:tabular-nums;word-break:break-all;
+  }
+  .preview{
+    background:var(--field);border:2px solid var(--line);border-radius:12px;
+    padding:9px 14px 12px;
+  }
+  .preview .label{font-size:14.5px;font-weight:900;color:var(--sub);letter-spacing:.04em;margin-bottom:4px}
+  .preview canvas{display:block;width:100%;height:auto}
+
+  .message{
+    min-height:34px;text-align:center;font-weight:900;font-size:20px;
+    margin:10px 0 4px;color:var(--accent);
+  }
+
+  .pad{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+    max-width:660px;margin:10px auto 0;padding:12px;border-radius:18px;
+    background:var(--panel);border:2px solid var(--line);box-shadow:var(--shadow);
+  }
+  .pad.playing{position:sticky;bottom:10px;z-index:5}
+  .pad button{
+    min-height:80px;font-size:26px;font-weight:900;border-radius:16px;border-width:2.5px;
+    background:var(--pad);border-color:var(--pad-line);color:var(--ink);
+    touch-action:none;user-select:none;-webkit-user-select:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+    padding:8px 4px;line-height:1.2;
+  }
+  .pad button .sub{font-size:14px;font-weight:900;color:var(--sub)}
+  .pad button:active:not(:disabled){background:var(--field);transform:translateY(1px)}
+  .pad .btn-rotate{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .pad .btn-rotate .sub{color:#eaf1ff}
+  .pad .btn-rotate:active:not(:disabled){background:var(--accent)}
+
+  .howto{margin-top:16px}
+
+  /* ---- ranking ---- */
+  .nickname-row{display:flex;gap:10px;flex-wrap:wrap}
+  .nickname-row input{
+    flex:1;min-width:160px;font-family:inherit;font-size:19px;color:var(--ink);
+    background:var(--field);border:1.5px solid var(--line);border-radius:14px;
+    min-height:60px;padding:10px 14px;
+  }
+  .nickname-row input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .btn-nickname{
+    background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+    min-height:60px;font-size:18px;padding:10px 24px;
+  }
+  .nickname-show{font-size:18px;margin:0 0 12px}
+  .ranking{list-style:none;margin:6px 0 4px;padding:0;counter-reset:rank}
+  .ranking li{
+    display:flex;align-items:center;gap:12px;
+    padding:9px 6px;border-bottom:1px solid var(--line);
+  }
+  .ranking li:last-child{border-bottom:none}
+  .ranking .rank{
+    flex:none;width:40px;height:40px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--field);border:1.5px solid var(--line);
+    font-weight:900;font-size:17.5px;
+  }
+  .ranking li:nth-child(1) .rank{background:#f7d154;border-color:#e3b505;color:#5c4300}
+  .ranking li:nth-child(2) .rank{background:#e8edf4;border-color:#b9c4d6;color:#3d4c63}
+  .ranking li:nth-child(3) .rank{background:#f0c297;border-color:#d99a5b;color:#6b3d12}
+  .ranking .who{flex:1;min-width:0}
+  .ranking .nick{font-weight:900;font-size:18.5px;word-break:break-all;line-height:1.35}
+  .ranking .meta{color:var(--sub);font-size:14px}
+  .ranking .pts{font-weight:900;font-size:23px;font-variant-numeric:tabular-nums;flex:none}
+  .ranking li.me{background:var(--ok-bg);border-radius:10px}
+  pre.rules{
+    white-space:pre-wrap;word-break:break-word;
+    background:var(--bg);border:1px solid var(--line);border-radius:10px;
+    padding:12px;font-size:12.5px;line-height:1.55;margin:8px 0 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+
+  @media (max-width:560px){
+    main{padding:14px 10px 32px}
+    h1{font-size:31px}
+    .card{padding:14px}
+    .controls{gap:8px}
+    .btn-primary{min-width:128px}
+    .play{gap:10px}
+    .board-wrap{width:min(285px,calc(100vw - 142px))}
+    .side{width:112px;gap:9px}
+    .stat{padding:6px 10px 8px}
+    .stat .label{font-size:13px}
+    .stat .value{font-size:24px}
+    .preview{padding:6px 10px 9px}
+    .preview .label{font-size:13px}
+    .pad{gap:10px;padding:10px}
+    .pad button{min-height:74px;font-size:24px}
+    .pad button .sub{font-size:13px}
+    .overlay .big{font-size:24px}
+  }
+
+  /* ---- fit the whole game (board + buttons) on one screen ---- */
+  main{padding:10px 12px 32px}
+  .topbar{flex-wrap:nowrap;margin:0 2px 8px;gap:10px}
+  .topbar h1{font-size:25px;flex:none}
+  .topbar .user{gap:8px}
+  .topbar .user img{width:34px;height:34px}
+  .topbar .user .name{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+  .topbar .user .mail{display:none}
+  .topbar .btn-small{min-height:38px;padding:6px 12px}
+  #gameCard{padding:12px;margin-bottom:14px}
+  #gameCard>h2{display:none}
+  .controls{flex-wrap:nowrap;gap:8px;margin-bottom:8px}
+  .level-pick{min-height:48px;padding:3px 5px 3px 12px;font-size:16px;flex:none}
+  .level-pick select{min-height:40px;font-size:18px;padding:4px 8px}
+  .btn-primary{min-height:48px;font-size:19px;min-width:0}
+  .btn-reset{min-height:48px;padding:8px 14px;font-size:16px;flex:none}
+  .play{gap:10px;align-items:stretch}
+  .board-wrap{width:clamp(150px,min(calc(100vw - 160px),calc((100dvh - 278px)/2)),320px)}
+  .side{width:104px;gap:6px;justify-content:space-between}
+  .stat{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 9px;min-height:36px}
+  .stat .label{font-size:12px;line-height:1.3}
+  .stat .value{font-size:21px;line-height:1.2}
+  .preview{padding:5px 9px 7px}
+  .preview .label{font-size:12px;line-height:1.3;margin-bottom:2px}
+  .preview canvas{width:auto;height:clamp(32px,calc((100dvh - 500px)/4),56px);margin:0 auto}
+  .message{
+    position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;
+    width:max-content;max-width:94%;min-height:0;margin:0;padding:5px 12px;
+    border-radius:999px;background:rgba(4,10,24,.88);color:#ffe08a;
+    font-size:15px;line-height:1.4;pointer-events:none;text-align:center;
+  }
+  .message:empty{display:none}
+  .pad{margin-top:8px;padding:8px;gap:8px;max-width:600px}
+  .pad.playing{position:static}
+  .pad button{min-height:56px;font-size:23px;padding:5px 4px}
+  .pad button .sub{font-size:12.5px}
+  .howto{margin-top:10px}
+  @media (max-width:560px){
+    main{padding:8px 8px 28px}
+    .topbar{margin-bottom:6px}
+    .topbar h1{font-size:22px}
+    .topbar .user .who{display:none}
+    .topbar .user img{width:30px;height:30px}
+    #gameCard{padding:8px}
+    .level-label{display:none}
+    .level-pick{min-height:46px;padding:3px 4px}
+    .level-pick select{min-height:38px;font-size:17px;padding:3px 6px}
+    .btn-primary{min-height:46px;font-size:18px}
+    .btn-reset{min-height:46px;padding:6px 10px;font-size:15px}
+    .play{gap:8px}
+    .board-wrap{width:clamp(140px,min(calc(100vw - 146px),calc((100dvh - 262px)/2)),320px)}
+    .side{width:100px}
+    .pad button{min-height:54px}
+  }
+</style>
+</head>
+<body>
+<main>
+ <div id="loginScreen">
+  <div class="blocks" aria-hidden="true">
+    <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i><i class="b7"></i>
+  </div>
+
+  <h1>落ち物パズル</h1>
+  <p class="lead">Google でログインして遊ぼう。ブロックを横一列にそろえると消えます。</p>
+
+  <section class="card" id="loginCard">
+    <h2>Google でログイン</h2>
+    <p id="loginStatus" class="status" role="status">読み込んでいます…</p>
+
+    <div id="signedOut">
+      <button type="button" class="btn-google" id="googleBtn" disabled>
+        <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        Google でログイン
+      </button>
+      <button type="button" class="btn-sub" id="googleRedirectBtn" disabled>開かないときは、画面を切り替えてログイン</button>
+    </div>
+
+    <details style="margin-top:14px">
+      <summary>ログインできないとき</summary>
+      <ol>
+        <li>「このドメインは許可されていません」と出たら、Firebase コンソールの「セキュリティ」→「Authentication」→「設定」→「承認済みドメイン」に、このページを公開するドメイン（例：<code>○○.github.io</code>）を追加する</li>
+        <li>「Google ログインが有効になっていません」と出たら、「Authentication」→「ログイン方法」で Google が有効か確認する</li>
+        <li>ログイン画面が開かないときは、上の「画面を切り替えてログイン」を使う</li>
+      </ol>
+    </details>
+  </section>
+ </div>
+
+ <div id="gameScreen" hidden>
+  <div class="topbar">
+    <h1>落ち物パズル</h1>
+    <div class="user" id="signedIn" hidden>
+      <img id="userPhoto" alt="" hidden>
+      <div class="who">
+        <div class="name" id="userName"></div>
+        <div class="mail" id="userMail"></div>
+      </div>
+      <button type="button" class="btn-small" id="logoutBtn">ログアウト</button>
+    </div>
+  </div>
+
+  <section class="card" id="gameCard">
+    <h2>パズル</h2>
+
+    <div class="controls">
+      <label class="level-pick" for="levelSelect"><span class="level-label">レベル</span>
+        <select id="levelSelect" aria-label="スタートするレベル">
+          <option value="1" selected>ゆっくり</option>
+          <option value="5">ふつう</option>
+          <option value="9">はやい</option>
+        </select>
+      </label>
+      <button type="button" class="btn-primary" id="startBtn" disabled>スタート</button>
+      <button type="button" class="btn-reset" id="resetBtn" hidden>リセット</button>
+    </div>
+
+    <div class="play">
+      <div class="board-wrap">
+        <canvas id="board" width="400" height="800" role="img" aria-label="パズルの盤面"></canvas>
+        <p class="message" id="message" aria-live="polite"></p>
+        <div class="overlay" id="overlay">
+          <div class="big" id="overlayTitle">スタートを押してね</div>
+          <div class="small" id="overlaySub">レベルを選んでからでもOK</div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="stat"><div class="label">スコア</div><div class="value" id="scoreVal">0</div></div>
+        <div class="stat"><div class="label">ベスト</div><div class="value" id="bestVal">0</div></div>
+        <div class="stat"><div class="label">消した列</div><div class="value" id="linesVal">0</div></div>
+        <div class="stat"><div class="label">レベル</div><div class="value" id="levelVal">1</div></div>
+        <div class="preview"><div class="label">つぎ</div><canvas id="nextCanvas" width="160" height="112" aria-label="次に出るブロック"></canvas></div>
+        <div class="preview"><div class="label">ホールド</div><canvas id="holdCanvas" width="160" height="112" aria-label="ホールド中のブロック"></canvas></div>
+      </div>
+    </div>
+
+    <div class="pad" id="pad" aria-label="操作ボタン">
+      <button type="button" id="btnLeft" aria-label="左へ動かす" disabled>◀<span class="sub">ひだり</span></button>
+      <button type="button" id="btnRotate" class="btn-rotate" aria-label="回す" disabled>↻<span class="sub">回す（スペース）</span></button>
+      <button type="button" id="btnRight" aria-label="右へ動かす" disabled>▶<span class="sub">みぎ</span></button>
+      <button type="button" id="btnHold" aria-label="ホールドする" disabled>⇄<span class="sub">ホールド</span></button>
+      <button type="button" id="btnDown" aria-label="速く落とす" disabled>▼<span class="sub">はやく（↓）</span></button>
+      <button type="button" id="btnDrop" aria-label="一気に落とす" disabled>⤓<span class="sub">即落下（↑）</span></button>
+    </div>
+
+    <details class="howto">
+      <summary>遊び方・キーボード操作</summary>
+      <ul>
+        <li>落ちてくるブロックを置いて、横一列を全部うめるとその列が消えます。たくさん消すほど高得点です。</li>
+        <li>レベルが高いほど速く落ちます。10列消すごとにレベルが1上がります。</li>
+        <li>「ホールド」で今のブロックを取っておいて、あとで使えます。</li>
+        <li>キーボード：<code>←</code><code>→</code> 移動、<code>↓</code> 速く落とす、<code>↑</code> 即落下（一気に落とす）、<code>スペース</code> 回す、<code>Z</code> 反対に回す、<code>C</code> ホールド、<code>P</code> 一時停止</li>
+      </ul>
+    </details>
+  </section>
+  <section class="card" id="rankingCard">
+    <h2>みんなのランキング</h2>
+    <p id="rankStatus" class="status" role="status" hidden></p>
+
+    <div id="nicknameArea" hidden>
+      <p class="muted" style="margin-bottom:10px">ランキングにのるニックネームを決めてください。最初に1回だけ決められます。</p>
+      <div class="nickname-row">
+        <input type="text" id="nicknameInput" maxlength="12" placeholder="例：もち" aria-label="ニックネーム" autocomplete="off">
+        <button type="button" class="btn-nickname" id="nicknameBtn">決める</button>
+      </div>
+    </div>
+    <p class="nickname-show" id="nicknameShow" hidden>ニックネーム：<strong id="nicknameText"></strong></p>
+
+    <ol class="ranking" id="rankingList"></ol>
+    <p class="muted" id="rankingEmpty">読み込んでいます…</p>
+
+    <details style="margin-top:14px">
+      <summary>ランキングが表示されないとき（Firestoreの設定）</summary>
+      <ol>
+        <li>Firebase コンソールで「Database と Storage」→「Firestore」を開き、「データベースを作成」を押す（本番モードでOK）</li>
+        <li>上のタブで「ルール」を開き、下の内容に書きかえて「公開」を押す</li>
+      </ol>
+      <pre class="rules">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, create: if request.auth != null
+        &amp;&amp; request.auth.uid == uid;
+      allow update, delete: if false;
+    }
+    match /scores/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        &amp;&amp; request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}</pre>
+    </details>
+  </section>
+ </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ================= game ================= */
+  var COLS = 10, ROWS = 20, CELL = 40;
+  var SHAPES = {
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    O: [[1,1],[1,1]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]]
+  };
+  var COLORS = {
+    I:"#00c2f2", O:"#ffc400", T:"#b978f0", S:"#2ee06f",
+    Z:"#ff4d55", J:"#4d94ff", L:"#ff8a2a"
+  };
+  var LINE_SCORE = [0, 100, 300, 500, 800];
+
+  var boardCanvas = document.getElementById("board");
+  var bctx = boardCanvas.getContext("2d");
+  var nextCanvas = document.getElementById("nextCanvas");
+  var holdCanvas = document.getElementById("holdCanvas");
+
+  var startBtn = document.getElementById("startBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var levelSelect = document.getElementById("levelSelect");
+  var overlay = document.getElementById("overlay");
+  var overlayTitle = document.getElementById("overlayTitle");
+  var overlaySub = document.getElementById("overlaySub");
+  var messageEl = document.getElementById("message");
+  var scoreVal = document.getElementById("scoreVal");
+  var bestVal = document.getElementById("bestVal");
+  var linesVal = document.getElementById("linesVal");
+  var levelVal = document.getElementById("levelVal");
+  var padEl = document.getElementById("pad");
+  var padButtons = {
+    left: document.getElementById("btnLeft"),
+    right: document.getElementById("btnRight"),
+    down: document.getElementById("btnDown"),
+    rotate: document.getElementById("btnRotate"),
+    drop: document.getElementById("btnDrop"),
+    hold: document.getElementById("btnHold")
+  };
+
+  var loggedIn = false;
+  var state = "idle"; // idle | playing | paused | clearing | over
+  var grid = emptyGrid();
+  var current = null;      // {type, matrix, x, y}
+  var bag = [];
+  var nextType = null;
+  var holdType = null;
+  var canHold = true;
+  var score = 0, best = 0, lines = 0;
+  var baseSpeed = 1, level = 1;
+  var dropAcc = 0, lockTimer = 0, lockResets = 0;
+  var softDrop = false;
+  var clearingRows = [], clearTimer = 0;
+  var speedLabel = "ゆっくり";
+  var scoreRegistered = false, pendingScore = null;
+
+  function emptyGrid(){
+    var g = [];
+    for (var r = 0; r < ROWS; r++){
+      var row = [];
+      for (var c = 0; c < COLS; c++) row.push(null);
+      g.push(row);
+    }
+    return g;
+  }
+  function cloneMatrix(m){
+    return m.map(function(row){ return row.slice(); });
+  }
+  function refillBag(){
+    bag = ["I","O","T","S","Z","J","L"];
+    for (var i = bag.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+    }
+  }
+  function drawFromBag(){
+    if (!bag.length) refillBag();
+    return bag.pop();
+  }
+  function gravityMs(){
+    return Math.max(80, 850 * Math.pow(0.82, baseSpeed + level - 2));
+  }
+
+  function collides(matrix, px, py){
+    for (var r = 0; r < matrix.length; r++){
+      for (var c = 0; c < matrix[r].length; c++){
+        if (!matrix[r][c]) continue;
+        var x = px + c, y = py + r;
+        if (x < 0 || x >= COLS || y >= ROWS) return true;
+        if (y >= 0 && grid[y][x]) return true;
+      }
+    }
+    return false;
+  }
+  function spawn(type){
+    var matrix = cloneMatrix(SHAPES[type]);
+    var x = Math.floor((COLS - matrix.length) / 2);
+    var y = matrix.length === 4 ? -1 : 0;
+    current = { type: type, matrix: matrix, x: x, y: y };
+    dropAcc = 0; lockTimer = 0; lockResets = 0;
+    if (collides(matrix, x, y)){
+      current = null;
+      gameOver();
+      return false;
+    }
+    return true;
+  }
+  function spawnNext(){
+    var type = nextType;
+    nextType = drawFromBag();
+    drawPreview(nextCanvas, nextType, false);
+    return spawn(type);
+  }
+
+  function grounded(){
+    return current && collides(current.matrix, current.x, current.y + 1);
+  }
+  function noteSuccessfulAdjust(){
+    if (grounded() && lockResets < 15){
+      lockTimer = 0;
+      lockResets++;
+    }
+  }
+  function move(dx){
+    if (state !== "playing" || !current) return;
+    if (!collides(current.matrix, current.x + dx, current.y)){
+      current.x += dx;
+      noteSuccessfulAdjust();
+    }
+  }
+  function rotate(dir){
+    if (state !== "playing" || !current) return;
+    var m = current.matrix, n = m.length, rotated = [];
+    for (var r = 0; r < n; r++){
+      var row = [];
+      for (var c = 0; c < n; c++){
+        row.push(dir > 0 ? m[n - 1 - c][r] : m[c][n - 1 - r]);
+      }
+      rotated.push(row);
+    }
+    var kicks = [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1],[-1,-1],[1,-1]];
+    for (var k = 0; k < kicks.length; k++){
+      var nx = current.x + kicks[k][0], ny = current.y + kicks[k][1];
+      if (!collides(rotated, nx, ny)){
+        current.matrix = rotated;
+        current.x = nx; current.y = ny;
+        noteSuccessfulAdjust();
+        return;
+      }
+    }
+  }
+  function ghostY(){
+    var y = current.y;
+    while (!collides(current.matrix, current.x, y + 1)) y++;
+    return y;
+  }
+  function hardDrop(){
+    if (state !== "playing" || !current) return;
+    var target = ghostY();
+    addScore((target - current.y) * 2);
+    current.y = target;
+    lockPiece();
+  }
+  function hold(){
+    if (state !== "playing" || !current || !canHold) return;
+    canHold = false;
+    var cur = current.type;
+    if (holdType){
+      var swap = holdType;
+      holdType = cur;
+      drawPreview(holdCanvas, holdType, true);
+      spawn(swap);
+    } else {
+      holdType = cur;
+      drawPreview(holdCanvas, holdType, true);
+      spawnNext();
+    }
+    updatePad();
+  }
+
+  function lockPiece(){
+    if (!current) return;
+    var aboveTop = false;
+    for (var r = 0; r < current.matrix.length; r++){
+      for (var c = 0; c < current.matrix[r].length; c++){
+        if (!current.matrix[r][c]) continue;
+        var x = current.x + c, y = current.y + r;
+        if (y < 0) aboveTop = true;
+        else grid[y][x] = current.type;
+      }
+    }
+    current = null;
+    canHold = true;
+    drawPreview(holdCanvas, holdType, false);
+    if (aboveTop){ gameOver(); return; }
+
+    clearingRows = [];
+    for (var row = 0; row < ROWS; row++){
+      var full = true;
+      for (var col = 0; col < COLS; col++){
+        if (!grid[row][col]){ full = false; break; }
+      }
+      if (full) clearingRows.push(row);
+    }
+    if (clearingRows.length){
+      state = "clearing";
+      clearTimer = 0;
+      updatePad();
+    } else {
+      spawnNext();
+    }
+  }
+  function finishClear(){
+    var count = clearingRows.length;
+    var kept = grid.filter(function(_, idx){
+      return clearingRows.indexOf(idx) === -1;
+    });
+    while (kept.length < ROWS){
+      var row = [];
+      for (var c = 0; c < COLS; c++) row.push(null);
+      kept.unshift(row);
+    }
+    grid = kept;
+    clearingRows = [];
+
+    var gained = LINE_SCORE[count] * level;
+    lines += count;
+    addScore(gained);
+    var newLevel = Math.min(15, 1 + Math.floor(lines / 10));
+    var msg = count + "ライン消し！ +" + gained;
+    if (newLevel > level){
+      level = newLevel;
+      msg += "　レベル" + level + "にアップ！";
+    }
+    messageEl.textContent = msg;
+    updateHud();
+    state = "playing";
+    spawnNext();
+    updatePad();
+  }
+
+  function addScore(n){
+    score += n;
+    if (score > best) best = score;
+    updateHud();
+  }
+  function updateHud(){
+    scoreVal.textContent = score.toLocaleString("ja-JP");
+    bestVal.textContent = best.toLocaleString("ja-JP");
+    linesVal.textContent = String(lines);
+    levelVal.textContent = String(level);
+  }
+
+  function setOverlay(title, sub){
+    if (!title){ overlay.hidden = true; return; }
+    overlay.hidden = false;
+    overlayTitle.textContent = title;
+    overlaySub.textContent = sub || "";
+  }
+  function updatePad(){
+    var active = state === "playing";
+    padEl.classList.toggle("playing", active);
+    padButtons.left.disabled = !active;
+    padButtons.right.disabled = !active;
+    padButtons.down.disabled = !active;
+    padButtons.rotate.disabled = !active;
+    padButtons.drop.disabled = !active;
+    padButtons.hold.disabled = !active || !canHold;
+  }
+  function refreshChrome(){
+    if (!loggedIn){
+      startBtn.disabled = true;
+      startBtn.textContent = "ログインするとスタートできます";
+      if (state === "idle") setOverlay("ログインしてください", "ログインすると遊べます");
+    } else if (state === "idle"){
+      startBtn.disabled = false;
+      startBtn.textContent = "スタート";
+      setOverlay("スタートを押してね", "レベルを選んでからでもOK");
+    } else if (state === "playing" || state === "clearing"){
+      startBtn.disabled = false;
+      startBtn.textContent = "一時停止";
+      setOverlay(null);
+    } else if (state === "paused"){
+      startBtn.disabled = false;
+      startBtn.textContent = "つづける";
+      setOverlay("一時停止中", "「つづける」を押すと再開します");
+    } else if (state === "over"){
+      startBtn.disabled = false;
+      startBtn.textContent = "もう一度遊ぶ";
+      setOverlay("ゲームオーバー", "スコア " + score.toLocaleString("ja-JP"));
+    }
+    resetBtn.hidden = !(state === "playing" || state === "paused" || state === "clearing");
+    levelSelect.disabled = (state === "playing" || state === "paused" || state === "clearing");
+    updatePad();
+  }
+
+  function startGame(){
+    if (!loggedIn) return;
+    grid = emptyGrid();
+    bag = [];
+    holdType = null;
+    canHold = true;
+    score = 0; lines = 0;
+    baseSpeed = parseInt(levelSelect.value, 10) || 1;
+    speedLabel = levelSelect.options[levelSelect.selectedIndex].text;
+    scoreRegistered = false;
+    pendingScore = null;
+    level = 1;
+    softDrop = false;
+    clearingRows = [];
+    messageEl.textContent = "";
+    nextType = drawFromBag();
+    drawPreview(nextCanvas, nextType, false);
+    drawPreview(holdCanvas, null, false);
+    state = "playing";
+    spawnNext();
+    updateHud();
+    refreshChrome();
+  }
+  function gameOver(){
+    state = "over";
+    softDrop = false;
+    if (score > best) best = score;
+    updateHud();
+    refreshChrome();
+    registerScore();
+  }
+  function togglePause(){
+    if (state === "playing" || state === "clearing"){
+      state = "paused";
+      softDrop = false;
+      refreshChrome();
+    } else if (state === "paused" && loggedIn){
+      state = clearingRows.length ? "clearing" : "playing";
+      refreshChrome();
+    }
+  }
+
+  startBtn.addEventListener("click", function(){
+    if (state === "idle" || state === "over") startGame();
+    else togglePause();
+    startBtn.blur();
+  });
+  resetBtn.addEventListener("click", function(){
+    state = "idle";
+    current = null;
+    grid = emptyGrid();
+    softDrop = false;
+    clearingRows = [];
+    messageEl.textContent = "";
+    drawPreview(nextCanvas, null, false);
+    drawPreview(holdCanvas, null, false);
+    refreshChrome();
+  });
+  levelSelect.addEventListener("change", function(){
+    if (state === "idle" || state === "over"){
+      level = 1;
+      updateHud();
+    }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && (state === "playing" || state === "clearing")){
+      togglePause();
+    }
+  });
+
+  /* ---- drawing ---- */
+  function roundRectPath(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function drawCell(ctx, x, y, size, type, alpha){
+    var pad = Math.max(1, size * 0.05);
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = COLORS[type];
+    roundRectPath(ctx, x + pad, y + pad, size - pad * 2, size - pad * 2, size * 0.18);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(4,10,22,.55)";
+    ctx.lineWidth = Math.max(1.5, size * 0.07);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.38)";
+    roundRectPath(ctx, x + pad * 2, y + pad * 2, size - pad * 4, (size - pad * 4) * 0.38, size * 0.12);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawBoard(now){
+    bctx.fillStyle = "#081120";
+    bctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+    bctx.strokeStyle = "rgba(255,255,255,.16)";
+    bctx.lineWidth = 1;
+    for (var c = 1; c < COLS; c++){
+      bctx.beginPath(); bctx.moveTo(c * CELL + .5, 0); bctx.lineTo(c * CELL + .5, ROWS * CELL); bctx.stroke();
+    }
+    for (var r = 1; r < ROWS; r++){
+      bctx.beginPath(); bctx.moveTo(0, r * CELL + .5); bctx.lineTo(COLS * CELL, r * CELL + .5); bctx.stroke();
+    }
+    for (var row = 0; row < ROWS; row++){
+      for (var col = 0; col < COLS; col++){
+        if (grid[row][col]) drawCell(bctx, col * CELL, row * CELL, CELL, grid[row][col]);
+      }
+    }
+    if (state === "clearing" && clearingRows.length){
+      var flash = 0.45 + 0.4 * Math.sin(now / 28);
+      bctx.fillStyle = "rgba(255,255,255," + flash.toFixed(3) + ")";
+      clearingRows.forEach(function(rr){
+        bctx.fillRect(0, rr * CELL, COLS * CELL, CELL);
+      });
+    }
+    if (current && state !== "over"){
+      var gy = ghostY();
+      if (gy !== current.y){
+        for (var gr = 0; gr < current.matrix.length; gr++){
+          for (var gc = 0; gc < current.matrix[gr].length; gc++){
+            if (!current.matrix[gr][gc]) continue;
+            var gx = (current.x + gc) * CELL, gyy = (gy + gr) * CELL;
+            if (gy + gr < 0) continue;
+            bctx.save();
+            bctx.strokeStyle = COLORS[current.type];
+            bctx.globalAlpha = 0.9;
+            bctx.lineWidth = 3.5;
+            roundRectPath(bctx, gx + 3, gyy + 3, CELL - 6, CELL - 6, 5);
+            bctx.stroke();
+            bctx.restore();
+          }
+        }
+      }
+      for (var pr = 0; pr < current.matrix.length; pr++){
+        for (var pc = 0; pc < current.matrix[pr].length; pc++){
+          if (!current.matrix[pr][pc]) continue;
+          if (current.y + pr < 0) continue;
+          drawCell(bctx, (current.x + pc) * CELL, (current.y + pr) * CELL, CELL, current.type);
+        }
+      }
+    }
+  }
+  function drawPreview(canvas, type, dimmed){
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!type) return;
+    var matrix = SHAPES[type];
+    var minR = 99, maxR = -1, minC = 99, maxC = -1;
+    for (var r = 0; r < matrix.length; r++){
+      for (var c = 0; c < matrix[r].length; c++){
+        if (!matrix[r][c]) continue;
+        if (r < minR) minR = r;
+        if (r > maxR) maxR = r;
+        if (c < minC) minC = c;
+        if (c > maxC) maxC = c;
+      }
+    }
+    var w = maxC - minC + 1, h = maxR - minR + 1;
+    var size = Math.min(38, Math.floor(Math.min(canvas.width / w, canvas.height / h)));
+    var ox = (canvas.width - w * size) / 2;
+    var oy = (canvas.height - h * size) / 2;
+    for (var rr = minR; rr <= maxR; rr++){
+      for (var cc = minC; cc <= maxC; cc++){
+        if (!matrix[rr][cc]) continue;
+        drawCell(ctx, ox + (cc - minC) * size, oy + (rr - minR) * size, size, type, dimmed ? 0.35 : 1);
+      }
+    }
+  }
+
+  /* ---- main loop ---- */
+  var lastTime = 0;
+  function loop(now){
+    requestAnimationFrame(loop);
+    if (!lastTime) lastTime = now;
+    var dt = Math.min(100, now - lastTime);
+    lastTime = now;
+
+    if (state === "playing" && current){
+      var interval = softDrop ? 35 : gravityMs();
+      dropAcc += dt;
+      while (dropAcc >= interval){
+        dropAcc -= interval;
+        if (!collides(current.matrix, current.x, current.y + 1)){
+          current.y++;
+          if (softDrop) addScore(1);
+        } else {
+          dropAcc = 0;
+          break;
+        }
+      }
+      if (grounded()){
+        lockTimer += dt * (softDrop ? 3 : 1);
+        if (lockTimer >= 450) lockPiece();
+      } else {
+        lockTimer = 0;
+      }
+    } else if (state === "clearing"){
+      clearTimer += dt;
+      if (clearTimer >= 170) finishClear();
+    }
+    drawBoard(now);
+  }
+  requestAnimationFrame(loop);
+
+  /* ---- buttons (big, press-and-hold repeat) ---- */
+  function bindPad(btn, action, repeat){
+    var delayTimer = null, repeatTimer = null, lastPointer = 0;
+    function stop(){
+      if (delayTimer) clearTimeout(delayTimer);
+      if (repeatTimer) clearInterval(repeatTimer);
+      delayTimer = repeatTimer = null;
+    }
+    btn.addEventListener("pointerdown", function(e){
+      if (btn.disabled) return;
+      e.preventDefault();
+      lastPointer = Date.now();
+      action(true);
+      if (repeat){
+        stop();
+        delayTimer = setTimeout(function(){
+          repeatTimer = setInterval(function(){ action(true); }, 70);
+        }, 230);
+      }
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){
+      btn.addEventListener(ev, function(){
+        stop();
+        action(false);
+      });
+    });
+    btn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+    btn.addEventListener("click", function(){
+      // keyboard / assistive activation only; pointer already handled it
+      if (Date.now() - lastPointer < 500) return;
+      if (btn.disabled) return;
+      action(true);
+      action(false);
+    });
+  }
+  bindPad(padButtons.left, function(down){ if (down) move(-1); }, true);
+  bindPad(padButtons.right, function(down){ if (down) move(1); }, true);
+  bindPad(padButtons.down, function(down){ softDrop = down && state === "playing"; }, false);
+  bindPad(padButtons.rotate, function(down){ if (down) rotate(1); }, false);
+  bindPad(padButtons.drop, function(down){ if (down) hardDrop(); }, false);
+  bindPad(padButtons.hold, function(down){ if (down) hold(); }, false);
+
+  /* ---- keyboard ---- */
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+    var key = e.key;
+    if (key === "ArrowLeft"){ e.preventDefault(); move(-1); }
+    else if (key === "ArrowRight"){ e.preventDefault(); move(1); }
+    else if (key === "ArrowDown"){ e.preventDefault(); softDrop = state === "playing"; }
+    else if (key === "ArrowUp"){
+      e.preventDefault();
+      if (!e.repeat) hardDrop();
+    }
+    else if (key === "x" || key === "X"){ if (!e.repeat) rotate(1); }
+    else if (key === "z" || key === "Z"){ if (!e.repeat) rotate(-1); }
+    else if (key === " " || key === "Spacebar"){
+      e.preventDefault();
+      if (!e.repeat) rotate(1);
+    }
+    else if (key === "c" || key === "C"){ if (!e.repeat) hold(); }
+    else if (key === "p" || key === "P" || key === "Escape"){
+      if (!e.repeat && (state === "playing" || state === "paused" || state === "clearing")) togglePause();
+    }
+  });
+  document.addEventListener("keyup", function(e){
+    if (e.key === "ArrowDown") softDrop = false;
+    if (e.key === " " || e.key === "Spacebar" || e.key === "ArrowUp") e.preventDefault();
+  });
+
+  function setLoggedIn(value){
+    loggedIn = value;
+    if (!loggedIn && (state === "playing" || state === "clearing")){
+      state = "paused";
+      softDrop = false;
+      setOverlay("一時停止中", "もう一度ログインするとつづけられます");
+    }
+    refreshChrome();
+    if (!loggedIn && state === "paused"){
+      setOverlay("一時停止中", "もう一度ログインするとつづけられます");
+      startBtn.disabled = true;
+      startBtn.textContent = "ログインするとつづけられます";
+    }
+  }
+
+  updateHud();
+  drawPreview(nextCanvas, null, false);
+  drawPreview(holdCanvas, null, false);
+  refreshChrome();
+
+  /* ================= ranking (Firestore) ================= */
+  var db = null;
+  var currentUser = null;
+  var nickname = null;
+  var rankStatus = document.getElementById("rankStatus");
+  var nicknameArea = document.getElementById("nicknameArea");
+  var nicknameInput = document.getElementById("nicknameInput");
+  var nicknameBtn = document.getElementById("nicknameBtn");
+  var nicknameShow = document.getElementById("nicknameShow");
+  var nicknameText = document.getElementById("nicknameText");
+  var rankingList = document.getElementById("rankingList");
+  var rankingEmpty = document.getElementById("rankingEmpty");
+
+  function setRankStatus(text, kind){
+    rankStatus.textContent = text;
+    rankStatus.className = "status" + (kind ? " " + kind : "");
+    rankStatus.hidden = !text;
+  }
+  function showNickname(){
+    if (nickname){
+      nicknameArea.hidden = true;
+      nicknameShow.hidden = false;
+      nicknameText.textContent = nickname;
+    } else if (currentUser){
+      nicknameArea.hidden = false;
+      nicknameShow.hidden = true;
+    } else {
+      nicknameArea.hidden = true;
+      nicknameShow.hidden = true;
+    }
+  }
+  function rankingError(){
+    setRankStatus("ランキングを読み込めませんでした。下の「ランキングが表示されないとき」を見て、Firestoreの設定を確認してください。", "err");
+  }
+  function loadRanking(){
+    if (!db || !currentUser) return;
+    db.collection("scores").orderBy("score", "desc").limit(20).get()
+      .then(function(snap){
+        rankingList.innerHTML = "";
+        if (snap.empty){
+          rankingEmpty.textContent = "まだ記録がありません。最初にのってみよう！";
+          rankingEmpty.hidden = false;
+          return;
+        }
+        rankingEmpty.hidden = true;
+        var rank = 0;
+        snap.forEach(function(doc){
+          rank++;
+          var d = doc.data() || {};
+          var li = document.createElement("li");
+          if (currentUser && d.uid === currentUser.uid) li.className = "me";
+          var rankEl = document.createElement("span");
+          rankEl.className = "rank";
+          rankEl.textContent = String(rank);
+          var who = document.createElement("div");
+          who.className = "who";
+          var nickEl = document.createElement("div");
+          nickEl.className = "nick";
+          nickEl.textContent = d.nickname || "名前なし";
+          var metaEl = document.createElement("div");
+          metaEl.className = "meta";
+          var meta = [];
+          if (d.speed) meta.push(d.speed);
+          if (typeof d.lines === "number") meta.push(d.lines + "列消し");
+          if (d.createdAt && d.createdAt.toDate){
+            meta.push(d.createdAt.toDate().toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }));
+          }
+          metaEl.textContent = meta.join("・");
+          who.appendChild(nickEl);
+          who.appendChild(metaEl);
+          var pts = document.createElement("div");
+          pts.className = "pts";
+          pts.textContent = (typeof d.score === "number" ? d.score : 0).toLocaleString("ja-JP");
+          li.appendChild(rankEl);
+          li.appendChild(who);
+          li.appendChild(pts);
+          rankingList.appendChild(li);
+        });
+      })
+      .catch(rankingError);
+  }
+  function loadNickname(){
+    if (!db || !currentUser) return;
+    db.collection("users").doc(currentUser.uid).get()
+      .then(function(doc){
+        if (doc.exists && doc.data() && doc.data().nickname){
+          nickname = doc.data().nickname;
+        } else {
+          nickname = null;
+        }
+        showNickname();
+        loadRanking();
+      })
+      .catch(function(){
+        nickname = null;
+        showNickname();
+        rankingError();
+      });
+  }
+  nicknameBtn.addEventListener("click", function(){
+    if (!db || !currentUser) return;
+    var name = nicknameInput.value.trim();
+    if (!name){
+      setRankStatus("ニックネームを入れてください。", "err");
+      nicknameInput.focus();
+      return;
+    }
+    nicknameBtn.disabled = true;
+    var ref = db.collection("users").doc(currentUser.uid);
+    ref.get().then(function(doc){
+      if (doc.exists && doc.data() && doc.data().nickname){
+        nickname = doc.data().nickname;
+        showNickname();
+        setRankStatus("ニックネームはもう決まっています。", "");
+        return null;
+      }
+      return ref.set({
+        nickname: name,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        nickname = name;
+        showNickname();
+        setRankStatus("ニックネームを決めました。", "ok");
+        if (pendingScore) registerScore();
+        loadRanking();
+      });
+    }).catch(function(){
+      rankingError();
+    }).then(function(){
+      nicknameBtn.disabled = false;
+    });
+  });
+  nicknameInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); nicknameBtn.click(); }
+  });
+  function registerScore(){
+    if (!loggedIn || !currentUser || scoreRegistered) return;
+    var entry = pendingScore || { score: score, lines: lines, speed: speedLabel };
+    if (!entry.score || entry.score <= 0) return;
+    if (!nickname){
+      pendingScore = entry;
+      messageEl.textContent = "ニックネームを決めるとランキングに登録されます";
+      return;
+    }
+    if (!db) return;
+    scoreRegistered = true;
+    pendingScore = null;
+    db.collection("scores").add({
+      uid: currentUser.uid,
+      nickname: nickname,
+      score: entry.score,
+      lines: entry.lines,
+      speed: entry.speed,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){
+      messageEl.textContent = "ランキングに登録しました！";
+      loadRanking();
+    }).catch(function(){
+      scoreRegistered = false;
+      pendingScore = entry;
+      rankingError();
+    });
+  }
+  function onAuthForRanking(user){
+    currentUser = user;
+    if (user){
+      setRankStatus("", "");
+      rankingEmpty.textContent = "読み込んでいます…";
+      rankingEmpty.hidden = false;
+      loadNickname();
+    } else {
+      nickname = null;
+      pendingScore = null;
+      rankingList.innerHTML = "";
+      rankingEmpty.textContent = "ログインするとランキングが表示されます。";
+      rankingEmpty.hidden = false;
+      setRankStatus("", "");
+      showNickname();
+    }
+  }
+
+  /* ================= Firebase login ================= */
+  var firebaseConfig = {
+    apiKey: "AIzaSyDNxMfavX2ZB84q7WMvUdtqCvm1HkLjr4A",
+    authDomain: "ochimono-puzzle.firebaseapp.com",
+    projectId: "ochimono-puzzle",
+    storageBucket: "ochimono-puzzle.firebasestorage.app",
+    messagingSenderId: "374117084601",
+    appId: "1:374117084601:web:083b83684dbdb07e945a68",
+    measurementId: "G-ZH14VCZY4X"
+  };
+
+  var auth = null;
+  var loginStatus = document.getElementById("loginStatus");
+  var googleBtn = document.getElementById("googleBtn");
+  var redirectBtn = document.getElementById("googleRedirectBtn");
+  var logoutBtn = document.getElementById("logoutBtn");
+  var signedOut = document.getElementById("signedOut");
+  var signedIn = document.getElementById("signedIn");
+  var loginScreen = document.getElementById("loginScreen");
+  var gameScreen = document.getElementById("gameScreen");
+
+  function setStatus(text, kind){
+    loginStatus.textContent = text;
+    loginStatus.className = "status" + (kind ? " " + kind : "");
+    loginStatus.hidden = !text;
+  }
+  function errorMessage(err){
+    var code = (err && err.code) || "";
+    if (code === "auth/unauthorized-domain")
+      return "このドメインは許可されていません。下の「ログインできないとき」を見て、承認済みドメインに追加してください。";
+    if (code === "auth/operation-not-allowed")
+      return "Google ログインが有効になっていません。Authentication の「ログイン方法」で Google を有効にしてください。";
+    if (code === "auth/popup-blocked")
+      return "ログイン画面がブロックされました。「画面を切り替えてログイン」を使ってください。";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request")
+      return "ログイン画面が閉じられました。もう一度押してください。";
+    if (code === "auth/network-request-failed")
+      return "通信に失敗しました。ネット接続を確認してください。";
+    return "ログインできませんでした。" + (code ? "（" + code + "）" : "");
+  }
+  function showUser(user){
+    window.scrollTo(0, 0);
+    if (user){
+      loginScreen.hidden = true;
+      gameScreen.hidden = false;
+      signedOut.hidden = true;
+      signedIn.hidden = false;
+      document.getElementById("userName").textContent = user.displayName || "名前なし";
+      document.getElementById("userMail").textContent = user.email || "";
+      var photo = document.getElementById("userPhoto");
+      if (user.photoURL){ photo.src = user.photoURL; photo.hidden = false; }
+      else { photo.hidden = true; photo.removeAttribute("src"); }
+      setStatus("", "");
+      setLoggedIn(true);
+      onAuthForRanking(user);
+    } else {
+      loginScreen.hidden = false;
+      gameScreen.hidden = true;
+      signedOut.hidden = false;
+      signedIn.hidden = true;
+      setStatus("", "");
+      setLoggedIn(false);
+      onAuthForRanking(null);
+    }
+  }
+  function provider(){
+    var p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: "select_account" });
+    return p;
+  }
+
+  googleBtn.addEventListener("click", function(){
+    if (!auth) return;
+    googleBtn.disabled = true;
+    setStatus("ログイン画面を開いています…", "");
+    auth.signInWithPopup(provider()).then(function(){
+      googleBtn.disabled = false;
+    }).catch(function(err){
+      googleBtn.disabled = false;
+      setStatus(errorMessage(err), "err");
+    });
+  });
+  redirectBtn.addEventListener("click", function(){
+    if (!auth) return;
+    setStatus("Google のログイン画面へ移動します…", "");
+    auth.signInWithRedirect(provider()).catch(function(err){
+      setStatus(errorMessage(err), "err");
+    });
+  });
+  logoutBtn.addEventListener("click", function(){
+    if (!auth) return;
+    auth.signOut().catch(function(err){
+      setStatus(errorMessage(err), "err");
+    });
+  });
+
+  if (typeof firebase === "undefined"){
+    setStatus("Firebase の読み込みに失敗しました。ネット接続を確認して、ページを開き直してください。", "err");
+    return;
+  }
+  try{
+    firebase.initializeApp(firebaseConfig);
+  }catch(e){
+    setStatus("ログインの準備に失敗しました。ページを開き直してください。", "err");
+    return;
+  }
+  auth = firebase.auth();
+  if (typeof firebase.firestore === "function"){
+    try{ db = firebase.firestore(); }catch(e){ db = null; }
+  }
+  googleBtn.disabled = false;
+  redirectBtn.disabled = false;
+  auth.onAuthStateChanged(showUser, function(err){
+    setStatus(errorMessage(err), "err");
+  });
+  auth.getRedirectResult().catch(function(err){
+    setStatus(errorMessage(err), "err");
+  });
+})();
+</script>
+</body>
+</html>
